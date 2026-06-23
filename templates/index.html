@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-background"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon-wrapper">
+                    <svg class="logo-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="logo-pulse"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span class="badge badge-brand">Release Notes</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-indicator">
+                    <span class="status-dot green"></span>
+                    <span id="sync-status">Checking updates...</span>
+                </div>
+                <button id="btn-refresh" class="btn btn-primary" title="Refresh Release Notes">
+                    <i data-lucide="refresh-cw" class="icon-refresh"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search and Filters -->
+        <section class="controls-section">
+            <div class="search-bar-wrapper">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search updates, features, keywords..." aria-label="Search updates">
+                <button id="btn-clear-search" class="btn-clear" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="filter-wrapper">
+                <span class="filter-label">Filter by:</span>
+                <div class="filter-chips" id="filter-chips">
+                    <button class="chip active" data-filter="all">All</button>
+                    <button class="chip" data-filter="feature">
+                        <span class="chip-color chip-feature"></span>
+                        Features
+                    </button>
+                    <button class="chip" data-filter="announcement">
+                        <span class="chip-color chip-announcement"></span>
+                        Announcements
+                    </button>
+                    <button class="chip" data-filter="issue">
+                        <span class="chip-color chip-issue"></span>
+                        Issues
+                    </button>
+                    <button class="chip" data-filter="deprecated">
+                        <span class="chip-color chip-deprecated"></span>
+                        Deprecated
+                    </button>
+                    <button class="chip" data-filter="changed">
+                        <span class="chip-color chip-changed"></span>
+                        Changed
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Loading Skeleton -->
+            <div id="loading-skeleton" class="skeleton-container" style="display: none;">
+                <div class="skeleton-date-group">
+                    <div class="skeleton-date"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+                <div class="skeleton-date-group">
+                    <div class="skeleton-date"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="error-container" style="display: none;">
+                <div class="error-icon">
+                    <i data-lucide="alert-octagon"></i>
+                </div>
+                <h3>Failed to load release notes</h3>
+                <p id="error-message">An error occurred while fetching the Google Cloud feeds.</p>
+                <button id="btn-retry" class="btn btn-secondary">
+                    <i data-lucide="rotate-ccw"></i>
+                    <span>Retry Fetching</span>
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-container" style="display: none;">
+                <div class="empty-icon">
+                    <i data-lucide="inbox"></i>
+                </div>
+                <h3>No release notes found</h3>
+                <p>Try modifying your search queries or filter selections.</p>
+                <button id="btn-reset-filters" class="btn btn-secondary">
+                    <span>Clear Search & Filters</span>
+                </button>
+            </div>
+
+            <!-- Release Notes Feed -->
+            <div id="notes-feed" class="notes-feed">
+                <!-- Data will be dynamically rendered here -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Notes Explorer &bull; Powered by Flask & Vanilla CSS</p>
+            <p class="footer-meta">Source feed: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Google Cloud Feeds</a></p>
+        </footer>
+    </div>
+
+    <!-- Twitter/X Composer Modal -->
+    <div id="composer-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>
+                    <svg class="x-logo-svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Tweet Composer</span>
+                </h2>
+                <button id="modal-close" class="btn-close" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Step Info -->
+                <p class="modal-desc">Review and customize your tweet before sharing. We've structured the update for you.</p>
+                
+                <!-- Mock Twitter Card Preview -->
+                <div class="tweet-preview-card">
+                    <div class="tweet-preview-header">
+                        <div class="avatar-circle">BQ</div>
+                        <div class="tweet-user-info">
+                            <span class="user-name">BigQuery Releases</span>
+                            <span class="user-handle">@BigQueryReleases &bull; Just now</span>
+                        </div>
+                    </div>
+                    <div class="tweet-preview-body">
+                        <textarea id="tweet-textarea" rows="6" placeholder="What's happening?"></textarea>
+                    </div>
+                </div>
+
+                <!-- Limits and Counter -->
+                <div class="composer-meta">
+                    <div class="character-counter-wrapper">
+                        <span id="char-counter">0</span> / 280
+                        <div class="progress-bar-bg">
+                            <div id="char-progress-bar" class="progress-bar-fill"></div>
+                        </div>
+                    </div>
+                    <span id="tweet-warning" class="warning-text" style="display: none;">
+                        <i data-lucide="alert-circle" class="warning-icon"></i>
+                        Exceeds 280 character limit!
+                    </span>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button id="btn-cancel-tweet" class="btn btn-ghost">Cancel</button>
+                <button id="btn-post-tweet" class="btn btn-tweet">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Tweet Update</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
